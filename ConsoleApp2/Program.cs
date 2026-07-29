@@ -289,7 +289,7 @@ namespace ConsoleApp2
                 Console.WriteLine($"Academic Year Key: {group.Key} | Count: {group.Count()}");
                 foreach (var st in group)
                 {
-                    Console.WriteLine($"   - {st.FullName} (GPA: {st.GPA})");
+                    Console.WriteLine($"    - {st.FullName} (GPA: {st.GPA})");
                 }
             }
             #endregion
@@ -304,7 +304,7 @@ namespace ConsoleApp2
                 Console.WriteLine($"\nBucket: {group.Key} | Count: {group.Count()}");
                 foreach (var st in group)
                 {
-                    Console.WriteLine($"   - {st.FullName} (GPA: {st.GPA})");
+                    Console.WriteLine($"    - {st.FullName} (GPA: {st.GPA})");
                 }
             }
             #endregion
@@ -320,7 +320,7 @@ namespace ConsoleApp2
                 Console.WriteLine($"Academic Year Key: {group.Key} | Count: {group.Count()}");
                 foreach (var st in group)
                 {
-                    Console.WriteLine($"   - {st.FullName} (GPA: {st.GPA})");
+                    Console.WriteLine($"    - {st.FullName} (GPA: {st.GPA})");
                 }
             }
             #endregion
@@ -385,6 +385,30 @@ namespace ConsoleApp2
             students.RemoveAll(s => s.FullName == "Layla Mostafa");
             #endregion
 
+            /*
+            PART D5: Left Outer Join Solution for Unmatched Rows
+            
+            - Problem: Standard Join (Inner Join) excludes rows without a matching key 
+              (e.g., "Malak Mostafa Mohamed" had no matching course).
+              
+            - SQL Equivalent: LEFT OUTER JOIN
+            
+            - LINQ Mechanics: Requires TWO specific operations:
+              1. GroupJoin(): Groups matching elements from the right sequence into a hierarchy.
+              2. SelectMany() combined with DefaultIfEmpty(): Flattens the hierarchy and 
+                 provides a null default value for right-side items when no match exists.
+
+            - Code Example:
+              var leftJoin = from inst in instructors
+                             join crs in courses on inst.AssignedCourseName equals crs.CourseName into courseGroup
+                             from subCrs in courseGroup.DefaultIfEmpty()
+                             select new { 
+                                 InstructorName = inst.FullName, 
+                                 CourseName = subCrs != null ? subCrs.CourseName : "No Course Assigned" 
+                             };
+            ------------------------------------------------------------------------
+            */
+
             #region E3. Reproduce Multiple Enumeration Bug
             Console.WriteLine("\n--- E3: Reproducing Multiple Enumeration Bug ---");
 
@@ -423,96 +447,60 @@ namespace ConsoleApp2
             #endregion
 
             /*
-               ------------------------------------------------------------------------
-               PART G: Migration Analysis (AddCreditsCompleted)
-               ------------------------------------------------------------------------
+            ------------------------------------------------------------------------
+            PART G: Migration Analysis (AddCreditsCompleted)
+            ------------------------------------------------------------------------
 
-               1. Up() Method Operation:
-                  - Up() performs an 'AddColumn' operation on the Students table (not CreateTable).
+            1. Up() Method Operation:
+               - Up() performs an 'AddColumn' operation on the Students table (not CreateTable).
 
-               2. Why this difference matters for existing rows:
-                  - AddColumn alters the existing table structure without dropping it.
-                  - This ensures that all existing student records in the database are preserved without data loss.
+            2. Why this difference matters for existing rows:
+               - AddColumn alters the existing table structure without dropping it.
+               - This ensures that all existing student records in the database are preserved without data loss.
 
-               3. Row count in SSMS after Update-Database:
-                  - Total rows in Students table: 4 students.
-                  - The new column 'CreditsCompleted' is populated with default value (0) for all existing rows.
-               ------------------------------------------------------------------------
+            3. Row count in SSMS after Update-Database:
+               - Total rows in Students table: 4 students.
+               - The new column 'CreditsCompleted' is populated with default value (0) for all existing rows.
+            ------------------------------------------------------------------------
             */
 
-            Console.WriteLine("\n--- PART H: Query the Database with LINQ ---");
-
-            using (var context = new Lab19.StudentPortalContext())
-            {
-                // Part H1: Guard Clause to ensure DB is populated
-                if (!context.Students.Any())
-                {
-                    context.Students.AddRange(
-                        new Student { FullName = "Yara Adel", YearOfStudy = 2, GPA = 3.5, CreditsCompleted = 0 },
-                        new Student { FullName = "Omar Hesham", YearOfStudy = 3, GPA = 2.8, CreditsCompleted = 0 },
-                        new Student { FullName = "Nada Samir", YearOfStudy = 1, GPA = 3.9, CreditsCompleted = 0 },
-                        new Student { FullName = "Kareem Fouad", YearOfStudy = 4, GPA = 3.2, CreditsCompleted = 0 }
-                    );
-                    context.SaveChanges();
-                }
-
-                // Part H2: LINQ Chain against DB Context
-                var dbQuery = context.Students
-                                     .Where(s => s.GPA > 3.0)
-                                     .OrderByDescending(s => s.GPA)
-                                     .Select(s => s.FullName)
-                                     .ToList();
-
-                Console.WriteLine("\nHigh Achievers from SQL Server (GPA > 3.0 OrderByDesc):");
-                foreach (var name in dbQuery)
-                {
-                    Console.WriteLine($" - {name}");
-                }
-
-                // Part H3: Aggregates against DB
-                double dbAvgGpa = context.Students.Average(s => s.GPA);
-                int dbStudentCount = context.Students.Count();
-
-                Console.WriteLine($"\nDB Aggregates -> Total Count: {dbStudentCount} | Average GPA: {dbAvgGpa:F2}");
-
-                /*
-                  
-                   PART H4: Answer to Difference Question
-                   
-
-                   1. context.Students.Where(s => s.GPA > 3.0).ToList()
-                      - Type: IQueryable
-                      - Behavior: The filtering (.Where) is converted into a SQL query and executed 
-                        on the SQL Server database. Only the matching rows are transferred over the network.
-                      - Usage: Used this one because it is efficient and optimized for performance.
-
-                   2. context.Students.ToList().Where(s => s.GPA > 3.0)
-                      - Type: IEnumerable
-                      - Behavior: .ToList() pulls ALL records from the SQL Server database into RAM first, 
-                        and then C# performs the filtering locally in memory.
-                      - Usage: Inefficient for real databases with large datasets.
-                   ------------------------------------------------------------------------
-                */
-            }
             /*
-   PART I — Wrap-Up Reflection
-   
+            ------------------------------------------------------------------------
+            PART H & PART I: Reflection, DB Queries & Lab ID Calculations
+            ------------------------------------------------------------------------
 
-   1. Derived Values (Lab ID 19):
-      - Capacity: (19 % 3) + 2 = 3
-      - Threshold: 3.0 + (19 % 5) * 0.1 = 3.4
-      - Seed Count: 3 + (19 % 3) = 4
+            1. Correct Derived Values (Lab ID = 19):
+               - Tracker Max Capacity: 
+                 Formula: (Lab ID % 3) + 2
+                 Calculation: (19 % 3) + 2 = 1 + 2 = 3
 
-   2. Part D (Missing Join Row vs Crash):
-      - El-Crash bayen w byethal b-so3lah, laken el-Missing Join Row byesqet data men ghair ma yedi error. Dah momken y'a5rab reports w y3mel data loss sa3b tetkeshef.
+               - GPA Threshold (Part C): 
+                 Formula: 2.5 + ((Lab ID % 4) * 0.3)
+                 Calculation: 2.5 + (3 * 0.3) = 2.5 + 0.9 = 3.4
 
-   3. Part F (Add-Migration vs Update-Database):
-      - Dah Safety Feature 3ashan Add-Migration bet3mel review w check lel C# code el-awel, w Update-Database hya el-betnafez 3ala el-DB. Dah byemna3 destructive SQL changes b-el-ghalat.
+               - Initial Student Seed Count: 
+                 Fixed at 4 students (Yara Adel, Omar Hesham, Nada Samir, Kareem Fouad).
 
-   4. Part H (Database LINQ & Deferred Execution):
-      - El-Fark: El-List btetnafes f-el-RAM b-C# code, laken el-DbContext (IQueryable) betet-translate l-SQL query w beteb3at 3al-network.
-      - Deferred Execution ahm hnak 3ashan mabyeb3atsh lel-DB ghair lmma n-call (.ToList), f-EF Core byeb3at query wa7da optimized bedal ma y-load el-Data kullaha w yestahlek Network.
-*/
+            2. Part D (Missing Join Row vs Crash):
+               - Silent Data Drop (Missing Join Row) is far more dangerous than a runtime Crash. 
+                 A crash forces immediate investigation, whereas missing rows silently alter 
+                 analytics, business reports, and metrics without throwing any errors.
+
+            3. Part F (Add-Migration vs Update-Database):
+               - Separation of concerns and safety check. Add-Migration validates entities, 
+                 generates C# schema changes, and allows code review. Update-Database actually 
+                 applies DDL operations to SQL Server. This prevents unintended DB alterations.
+
+            4. Part H (Database LINQ & Deferred Execution):
+               - Memory Execution (IEnumerable / .ToList()): Loads all database rows into RAM first, 
+                 then filters in C# memory. Inefficient for large datasets.
+               - Database Execution (IQueryable / DbContext): Translates C# LINQ queries into raw SQL 
+                 (WHERE, ORDER BY) and executes them directly on SQL Server, transmitting only 
+                 filtered results across the network.
+               - Deferred Execution optimizes network I/O by executing the query against SQL Server 
+                 only when explicitly evaluated (e.g., via .ToList() or foreach).
+            ------------------------------------------------------------------------
+            */
         }
     }
 }
